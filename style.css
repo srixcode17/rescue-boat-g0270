@@ -4,7 +4,7 @@
   --bg-panel-solid: #081c38;
   --border-subtle: rgba(125, 211, 252, 0.22);
   --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-muted: #cbd5e1;
   --accent-orange: #ff6b1a;
   --accent-orange-hover: #ff823d;
   --accent-cyan: #22d3ee;
@@ -630,6 +630,24 @@ kbd {
 
   .modal-card {
     padding: 14px 16px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hud-stats {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .stat-pill {
+    min-width: 56px;
+    padding: 3px 6px;
+  }
+
+  .hud-actions {
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }
 
