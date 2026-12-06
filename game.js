@@ -600,6 +600,8 @@
         lcRescued: document.getElementById('lc-rescued'),
         lcTimeBonus: document.getElementById('lc-time-bonus'),
         lcTotalScore: document.getElementById('lc-total-score'),
+        vicL1Score: document.getElementById('vic-l1-score'),
+        vicL2Rescues: document.getElementById('vic-l2-rescues'),
         vicTimeBonus: document.getElementById('vic-time-bonus'),
         vicTotalScore: document.getElementById('vic-total-score'),
         vicBestScore: document.getElementById('vic-best-score'),
@@ -1223,6 +1225,13 @@
         this.dom.lcTotalScore.textContent = String(this.score);
         this.showScreen(GAME_STATE.LEVEL_COMPLETE);
       } else {
+        const l2RescuesPts = this.survivors.length * POINTS_PER_SURVIVOR;
+        if (this.dom.vicL1Score) {
+          this.dom.vicL1Score.textContent = `${this.levelStartScore} pts`;
+        }
+        if (this.dom.vicL2Rescues) {
+          this.dom.vicL2Rescues.textContent = `+${l2RescuesPts} pts`;
+        }
         this.dom.vicTimeBonus.textContent = `+${timeBonus} pts (${Math.ceil(this.timeRemaining)}s)`;
         this.dom.vicTotalScore.textContent = String(this.score);
         if (this.dom.vicBestScore) {
