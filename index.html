@@ -63,6 +63,18 @@
           ⚠ WHIRLPOOL PULL — COUNTER-STEER!
         </div>
 
+        <!-- Mobile Touch Controls (shown on touch devices during gameplay) -->
+        <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Boat Controls">
+          <div class="touch-cluster touch-steer">
+            <button class="touch-btn" type="button" data-action="turnLeft" aria-label="Steer Left">◀</button>
+            <button class="touch-btn" type="button" data-action="turnRight" aria-label="Steer Right">▶</button>
+          </div>
+          <div class="touch-cluster touch-throttle">
+            <button class="touch-btn touch-btn-reverse" type="button" data-action="reverse" aria-label="Reverse or Brake">▼</button>
+            <button class="touch-btn touch-btn-accel" type="button" data-action="accelerate" aria-label="Accelerate Forward">▲</button>
+          </div>
+        </div>
+
         <!-- SCREEN 1: MAIN MENU -->
         <section id="screen-menu" class="overlay-screen active" aria-labelledby="menu-title">
           <div class="modal-card menu-card">

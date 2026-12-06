@@ -40,6 +40,7 @@ body {
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   padding: 10px 16px 14px;
   gap: 10px;
 }
@@ -253,6 +254,7 @@ kbd {
   box-shadow: var(--shadow-lg);
   background: #061a33;
   display: block;
+  touch-action: none;
 }
 
 /* FLOATING BANNERS */
@@ -325,6 +327,8 @@ kbd {
   z-index: 10;
   opacity: 0;
   pointer-events: none;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   transition: opacity 0.22s ease;
 }
 
@@ -336,6 +340,7 @@ kbd {
 .modal-card {
   width: 100%;
   max-width: 640px;
+  margin: auto;
   background: linear-gradient(165deg, #0c264a 0%, #071830 100%);
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: 18px;
@@ -488,6 +493,64 @@ kbd {
   flex-wrap: wrap;
 }
 
+/* MOBILE TOUCH CONTROLS */
+.touch-controls {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 7;
+}
+
+.touch-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-btn {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid rgba(125, 211, 252, 0.5);
+  background: rgba(8, 28, 56, 0.72);
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(4px);
+  transition: transform 0.08s ease, background-color 0.1s ease, border-color 0.1s ease;
+}
+
+.touch-btn.active,
+.touch-btn:active {
+  transform: scale(0.93);
+  background: rgba(34, 211, 238, 0.32);
+  border-color: var(--accent-cyan);
+}
+
+.touch-btn-accel {
+  border-color: rgba(255, 107, 26, 0.7);
+  background: rgba(255, 107, 26, 0.25);
+}
+
+.touch-btn-accel.active,
+.touch-btn-accel:active {
+  background: rgba(255, 107, 26, 0.52);
+  border-color: var(--accent-orange);
+}
+
 /* RESPONSIVE ADJUSTMENTS */
 @media (max-width: 780px) {
   .app-shell {
@@ -496,13 +559,26 @@ kbd {
   }
 
   .hud {
-    padding: 8px 10px;
+    padding: 6px 10px;
+    gap: 8px;
     justify-content: center;
   }
 
   .stat-pill {
-    min-width: 72px;
+    min-width: 68px;
     padding: 4px 8px;
+  }
+
+  .btn {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+  }
+
+  .tutorial-banner {
+    bottom: auto;
+    top: 12px;
+    font-size: 0.8rem;
+    padding: 6px 12px;
   }
 
   .menu-grid {

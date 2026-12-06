@@ -420,6 +420,7 @@
   class InputManager {
     constructor() {
       this.held = new Set();
+      this.touchHeld = new Map();
       this.actionMap = {
         KeyW: 'accelerate',
         ArrowUp: 'accelerate',
@@ -435,6 +436,32 @@
       this.onPausePressed = null;
       this.onFirstGesture = null;
       this._bindEvents();
+    }
+
+    bindTouchControls(container) {
+      if (!container) return;
+      const buttons = container.querySelectorAll('[data-action]');
+      buttons.forEach((btn) => {
+        const action = btn.dataset.action;
+        const release = (e) => {
+          if (this.touchHeld.has(e.pointerId)) {
+            this.touchHeld.delete(e.pointerId);
+            btn.classList.remove('active');
+          }
+        };
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          if (this.onFirstGesture) this.onFirstGesture();
+          if (btn.setPointerCapture) {
+            try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+          }
+          this.touchHeld.set(e.pointerId, { action, btn });
+          btn.classList.add('active');
+        });
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointercancel', release);
+        btn.addEventListener('lostpointercapture', release);
+      });
     }
 
     _bindEvents() {
@@ -484,11 +511,19 @@
     }
 
     isActive(action) {
-      return this.held.has(action);
+      if (this.held.has(action)) return true;
+      for (const entry of this.touchHeld.values()) {
+        if (entry.action === action) return true;
+      }
+      return false;
     }
 
     clear() {
       this.held.clear();
+      for (const entry of this.touchHeld.values()) {
+        entry.btn.classList.remove('active');
+      }
+      this.touchHeld.clear();
     }
   }
 
@@ -510,6 +545,7 @@
         tutorialBanner: document.getElementById('tutorial-banner'),
         tutorialText: document.getElementById('tutorial-text'),
         dangerBanner: document.getElementById('danger-banner'),
+        touchControls: document.getElementById('touch-controls'),
         btnStart: document.getElementById('btn-start'),
         btnPause: document.getElementById('btn-pause'),
         btnRestart: document.getElementById('btn-restart'),
@@ -592,6 +628,12 @@
         dangerVisible: false,
       };
 
+      this.isTouchDevice =
+        'ontouchstart' in window ||
+        navigator.maxTouchPoints > 0 ||
+        (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+
+      this.input.bindTouchControls(this.dom.touchControls);
       this._bindUI();
       this._loadLevel(0, false);
       this.showScreen(GAME_STATE.MENU);
@@ -747,6 +789,11 @@
           el.hidden = true;
         }
       });
+
+      if (this.dom.touchControls) {
+        const showTouch = this.isTouchDevice && newState === GAME_STATE.PLAYING;
+        this.dom.touchControls.classList.toggle('hidden', !showTouch);
+      }
 
       if (newState !== GAME_STATE.PLAYING) {
         this.dom.tutorialBanner.classList.add('hidden');
