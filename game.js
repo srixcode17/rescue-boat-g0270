@@ -23,6 +23,24 @@
   const POINTS_PER_SURVIVOR = 100;
   const TIME_BONUS_PER_SECOND = 10;
 
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+      return;
+    }
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
   const GAME_STATE = {
     MENU: 'MENU',
     PLAYING: 'PLAYING',
@@ -1429,7 +1447,7 @@
       ctx.strokeStyle = 'rgba(34, 211, 238, 0.42)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(c.x, c.y, c.w, c.h, 12);
+      drawRoundedRect(ctx, c.x, c.y, c.w, c.h, 12);
       ctx.fill();
       ctx.stroke();
 
@@ -1481,7 +1499,7 @@
       ctx.strokeStyle = `rgba(248, 113, 113, ${0.7 + pulse * 0.25})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.w, r.h, 10);
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 10);
       ctx.fill();
       ctx.stroke();
 
@@ -1665,14 +1683,14 @@
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(-10, -6.5, 16, 13, 4);
+      drawRoundedRect(ctx, -10, -6.5, 16, 13, 4);
       ctx.fill();
       ctx.stroke();
 
       // Dark tinted windshield
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.roundRect(1, -5, 4.5, 10, 1.5);
+      drawRoundedRect(ctx, 1, -5, 4.5, 10, 1.5);
       ctx.fill();
 
       // Twin outboard motors at stern (-X)
