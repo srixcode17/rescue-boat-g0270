@@ -38,6 +38,9 @@
           <span id="sound-icon" aria-hidden="true">🔊</span>
           <span id="sound-label">Sound ON</span>
         </button>
+        <button id="btn-pause" class="btn btn-secondary" type="button" aria-pressed="false" title="Pause / Resume (P or Esc)" hidden>
+          ⏸ Pause <kbd>P</kbd>
+        </button>
         <button id="btn-restart" class="btn btn-secondary" type="button" title="Restart Current Level (R)">
           ↻ Restart <kbd>R</kbd>
         </button>
@@ -125,6 +128,28 @@
             <div class="modal-actions">
               <button id="btn-next-level" class="btn btn-primary btn-lg" type="button">
                 Continue to Level 2: Riptide Gauntlet →
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- SCREEN 4: PAUSED -->
+        <section id="screen-paused" class="overlay-screen" aria-labelledby="pause-title" hidden>
+          <div class="modal-card">
+            <div class="menu-eyebrow">MISSION ON HOLD</div>
+            <h2 id="pause-title" class="modal-title">GAME PAUSED</h2>
+            <p class="modal-subtitle">
+              Take a breather, captain. Ocean currents, hazards, and the countdown timer are frozen.
+            </p>
+            <div class="modal-actions">
+              <button id="btn-resume" class="btn btn-primary btn-lg" type="button">
+                Resume Mission <kbd>P</kbd>
+              </button>
+              <button id="btn-pause-restart" class="btn btn-secondary" type="button">
+                Restart Level <kbd>R</kbd>
+              </button>
+              <button id="btn-pause-menu" class="btn btn-secondary" type="button">
+                Main Menu
               </button>
             </div>
           </div>

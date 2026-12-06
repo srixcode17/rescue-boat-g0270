@@ -26,6 +26,7 @@
   const GAME_STATE = {
     MENU: 'MENU',
     PLAYING: 'PLAYING',
+    PAUSED: 'PAUSED',
     LEVEL_COMPLETE: 'LEVEL_COMPLETE',
     VICTORY: 'VICTORY',
     GAME_OVER: 'GAME_OVER',
@@ -431,6 +432,7 @@
       };
       this.onRestartPressed = null;
       this.onMutePressed = null;
+      this.onPausePressed = null;
       this.onFirstGesture = null;
       this._bindEvents();
     }
@@ -455,6 +457,10 @@
         }
         if (e.code === 'KeyM' && !e.repeat) {
           if (this.onMutePressed) this.onMutePressed();
+          return;
+        }
+        if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) {
+          if (this.onPausePressed) this.onPausePressed();
           return;
         }
 
@@ -505,16 +511,21 @@
         tutorialText: document.getElementById('tutorial-text'),
         dangerBanner: document.getElementById('danger-banner'),
         btnStart: document.getElementById('btn-start'),
+        btnPause: document.getElementById('btn-pause'),
         btnRestart: document.getElementById('btn-restart'),
         btnSound: document.getElementById('btn-sound'),
         soundIcon: document.getElementById('sound-icon'),
         soundLabel: document.getElementById('sound-label'),
         btnNextLevel: document.getElementById('btn-next-level'),
+        btnResume: document.getElementById('btn-resume'),
+        btnPauseRestart: document.getElementById('btn-pause-restart'),
+        btnPauseMenu: document.getElementById('btn-pause-menu'),
         btnPlayAgain: document.getElementById('btn-play-again'),
         btnVicMenu: document.getElementById('btn-vic-menu'),
         btnRetry: document.getElementById('btn-retry'),
         btnGoMenu: document.getElementById('btn-go-menu'),
         screenMenu: document.getElementById('screen-menu'),
+        screenPaused: document.getElementById('screen-paused'),
         screenLevelComplete: document.getElementById('screen-level-complete'),
         screenVictory: document.getElementById('screen-victory'),
         screenGameOver: document.getElementById('screen-gameover'),
@@ -595,17 +606,46 @@
       this.input.onFirstGesture = unlockAudio;
 
       this.input.onRestartPressed = () => {
-        if (this.state === GAME_STATE.PLAYING || this.state === GAME_STATE.GAME_OVER) {
+        if (
+          this.state === GAME_STATE.PLAYING ||
+          this.state === GAME_STATE.PAUSED ||
+          this.state === GAME_STATE.GAME_OVER
+        ) {
           this.restartCurrentLevel();
         }
       };
 
       this.input.onMutePressed = () => this.toggleSound();
+      this.input.onPausePressed = () => this.togglePause();
 
       this.dom.btnStart.addEventListener('click', () => {
         unlockAudio();
         this.score = 0;
         this._loadLevel(0, true);
+      });
+
+      this.dom.btnPause.addEventListener('click', () => {
+        unlockAudio();
+        this.togglePause();
+      });
+
+      this.dom.btnResume.addEventListener('click', () => {
+        unlockAudio();
+        if (this.state === GAME_STATE.PAUSED) {
+          this.showScreen(GAME_STATE.PLAYING);
+        }
+      });
+
+      this.dom.btnPauseRestart.addEventListener('click', () => {
+        unlockAudio();
+        this.restartCurrentLevel();
+      });
+
+      this.dom.btnPauseMenu.addEventListener('click', () => {
+        unlockAudio();
+        this.score = 0;
+        this._loadLevel(0, false);
+        this.showScreen(GAME_STATE.MENU);
       });
 
       this.dom.btnRestart.addEventListener('click', () => {
@@ -662,12 +702,34 @@
       this.dom.soundLabel.textContent = nextMuted ? 'Sound OFF' : 'Sound ON';
     }
 
+    togglePause() {
+      if (this.state === GAME_STATE.PLAYING) {
+        this.showScreen(GAME_STATE.PAUSED);
+      } else if (this.state === GAME_STATE.PAUSED) {
+        this.showScreen(GAME_STATE.PLAYING);
+      }
+    }
+
     showScreen(newState) {
       this.state = newState;
       this.input.clear();
+      if (newState === GAME_STATE.PLAYING || newState === GAME_STATE.PAUSED) {
+        this.accumulator = 0;
+      }
+
+      const canPause = newState === GAME_STATE.PLAYING || newState === GAME_STATE.PAUSED;
+      this.dom.btnPause.hidden = !canPause;
+      if (canPause) {
+        const isPaused = newState === GAME_STATE.PAUSED;
+        this.dom.btnPause.setAttribute('aria-pressed', String(isPaused));
+        this.dom.btnPause.innerHTML = isPaused
+          ? '▶ Resume <kbd>P</kbd>'
+          : '⏸ Pause <kbd>P</kbd>';
+      }
 
       const screens = [
         { el: this.dom.screenMenu, active: newState === GAME_STATE.MENU, focusEl: this.dom.btnStart },
+        { el: this.dom.screenPaused, active: newState === GAME_STATE.PAUSED, focusEl: this.dom.btnResume },
         { el: this.dom.screenLevelComplete, active: newState === GAME_STATE.LEVEL_COMPLETE, focusEl: this.dom.btnNextLevel },
         { el: this.dom.screenVictory, active: newState === GAME_STATE.VICTORY, focusEl: this.dom.btnPlayAgain },
         { el: this.dom.screenGameOver, active: newState === GAME_STATE.GAME_OVER, focusEl: this.dom.btnRetry },
@@ -754,26 +816,30 @@
     _loop(now) {
       const rawDt = Math.min((now - this.lastFrameTime) / 1000, MAX_FRAME_DT);
       this.lastFrameTime = now;
-      this.elapsedTime += rawDt;
 
-      // Decay trauma and hit-stop in real time (game-feel skill)
-      if (this.trauma > 0) {
-        this.trauma = Math.max(0, this.trauma - 1.5 * rawDt);
-        this.shakeTime += rawDt * 32;
-      }
+      if (this.state !== GAME_STATE.PAUSED) {
+        this.elapsedTime += rawDt;
 
-      if (this.hitStopTimer > 0) {
-        this.hitStopTimer = Math.max(0, this.hitStopTimer - rawDt);
-      } else if (this.state === GAME_STATE.PLAYING) {
-        this.accumulator += rawDt;
-        while (this.accumulator >= FIXED_DT) {
-          this._fixedUpdate(FIXED_DT);
-          this.accumulator -= FIXED_DT;
-          if (this.state !== GAME_STATE.PLAYING) break;
+        // Decay trauma and hit-stop in real time (game-feel skill)
+        if (this.trauma > 0) {
+          this.trauma = Math.max(0, this.trauma - 1.5 * rawDt);
+          this.shakeTime += rawDt * 32;
         }
+
+        if (this.hitStopTimer > 0) {
+          this.hitStopTimer = Math.max(0, this.hitStopTimer - rawDt);
+        } else if (this.state === GAME_STATE.PLAYING) {
+          this.accumulator += rawDt;
+          while (this.accumulator >= FIXED_DT) {
+            this._fixedUpdate(FIXED_DT);
+            this.accumulator -= FIXED_DT;
+            if (this.state !== GAME_STATE.PLAYING) break;
+          }
+        }
+
+        this.particles.update(rawDt);
       }
 
-      this.particles.update(rawDt);
       this._render();
       requestAnimationFrame((t) => this._loop(t));
     }
