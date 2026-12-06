@@ -309,6 +309,7 @@ kbd {
   animation: pulse-critical 0.45s infinite alternate;
 }
 
+[hidden],
 .hidden {
   display: none !important;
 }
