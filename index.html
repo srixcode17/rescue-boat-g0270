@@ -27,9 +27,17 @@
           <span class="stat-label">SCORE</span>
           <span id="hud-score" class="stat-value">0</span>
         </div>
+        <div class="stat-pill">
+          <span class="stat-label">BEST</span>
+          <span id="hud-best" class="stat-value">0</span>
+        </div>
         <div class="stat-pill stat-timer" id="hud-timer-pill">
           <span class="stat-label">TIME</span>
           <span id="hud-timer" class="stat-value">45.0s</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">SPEED</span>
+          <span id="hud-speed" class="stat-value">0 kt</span>
         </div>
       </div>
 
@@ -57,6 +65,9 @@
           <span class="tutorial-tag">TRAINING</span>
           <span id="tutorial-text">Use W / ↑ to accelerate and S / ↓ to reverse.</span>
         </div>
+
+        <!-- Screen-reader live status announcements -->
+        <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
         <!-- Whirlpool Proximity Warning -->
         <div id="danger-banner" class="danger-banner hidden" role="alert">
@@ -179,12 +190,24 @@
 
             <div class="stats-summary">
               <div class="summary-row">
+                <span>Level 1 Subtotal</span>
+                <strong id="vic-l1-score">0</strong>
+              </div>
+              <div class="summary-row">
+                <span>Level 2 Rescues</span>
+                <strong id="vic-l2-rescues">+600 pts</strong>
+              </div>
+              <div class="summary-row">
                 <span>Level 2 Time Bonus</span>
                 <strong id="vic-time-bonus">+0 pts</strong>
               </div>
               <div class="summary-row total-row">
                 <span>Final Score</span>
                 <strong id="vic-total-score">0</strong>
+              </div>
+              <div class="summary-row">
+                <span>Personal Best</span>
+                <strong id="vic-best-score">0</strong>
               </div>
             </div>
 

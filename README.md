@@ -9,12 +9,18 @@ A top-down 2D maritime rescue arcade game built with **HTML5 Canvas**, **Vanilla
 - **S / ↓**: Reverse / Brake
 - **A / ←**: Steer left
 - **D / →**: Steer right
-- **P / Esc**: Pause / Resume mission
+- **P / Esc**: Pause / Resume mission (also auto-pauses if the tab loses focus)
 - **R**: Restart current level
-- **M**: Toggle sound ON/OFF (also available via HUD button)
+- **M**: Toggle sound ON/OFF (persisted in `localStorage`; also available via HUD button)
+- **Enter**: Confirm primary action on active modal screens
 
 ### Touch (Mobile & Tablet)
 - On touch-capable devices, an on-screen control overlay appears during active gameplay with **◀ / ▶** steering buttons on the left and **▼ / ▲** reverse/throttle buttons on the right.
+
+## Features & HUD
+
+- **HUD Telemetry:** Displays `RESCUED`, `SCORE`, `BEST` (persisted via `localStorage`), `TIME`, and `SPEED` (`kt`).
+- **Accessibility:** Keyboard focus-trapped modals, `aria-live` game event announcements, color + pattern hazard indicators, and `prefers-reduced-motion` support.
 
 ## Levels
 

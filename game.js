@@ -23,6 +23,24 @@
   const POINTS_PER_SURVIVOR = 100;
   const TIME_BONUS_PER_SECOND = 10;
 
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+      return;
+    }
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + w - radius, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+    ctx.lineTo(x + w, y + h - radius);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+    ctx.lineTo(x + radius, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
   const GAME_STATE = {
     MENU: 'MENU',
     PLAYING: 'PLAYING',
@@ -266,6 +284,22 @@
       osc.stop(now + 0.22);
     }
 
+    playLowTimeTick() {
+      if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+
     playLevelComplete() {
       if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
@@ -345,6 +379,9 @@
     }
 
     spawnPopup(x, y, text, color = '#facc15') {
+      if (this.popups.length >= 16) {
+        this.popups.shift();
+      }
       this.popups.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
     }
 
@@ -439,6 +476,7 @@
       this.onMutePressed = null;
       this.onPausePressed = null;
       this.onFirstGesture = null;
+      this.onVisibilityLost = null;
       this._bindEvents();
     }
 
@@ -508,9 +546,15 @@
         }
       });
 
-      window.addEventListener('blur', () => this.clear());
+      window.addEventListener('blur', () => {
+        this.clear();
+        if (this.onVisibilityLost) this.onVisibilityLost();
+      });
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) this.clear();
+        if (document.hidden) {
+          this.clear();
+          if (this.onVisibilityLost) this.onVisibilityLost();
+        }
       });
     }
 
@@ -537,18 +581,38 @@
   class RescueBoatGame {
     constructor() {
       this.canvas = document.getElementById('game-canvas');
-      this.ctx = this.canvas.getContext('2d');
+      this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+      if (!this.canvas || !this.ctx) {
+        const frame = document.querySelector('.canvas-frame');
+        if (frame) {
+          const msg = document.createElement('p');
+          msg.className = 'modal-subtitle';
+          msg.textContent = 'Canvas 2D rendering is unavailable in this browser.';
+          frame.prepend(msg);
+        }
+        return;
+      }
+      this.dpr = 1;
+      this._configureCanvasDPR();
+      this.oceanGrad = this.ctx.createLinearGradient(0, 0, 0, ARENA_HEIGHT);
+      this.oceanGrad.addColorStop(0, '#072247');
+      this.oceanGrad.addColorStop(0.5, '#092d5e');
+      this.oceanGrad.addColorStop(1, '#061a38');
+      window.addEventListener('resize', () => this._configureCanvasDPR());
 
       // HUD DOM references (event-driven updates only)
       this.dom = {
         hudLevel: document.getElementById('hud-level'),
         hudRescued: document.getElementById('hud-rescued'),
         hudScore: document.getElementById('hud-score'),
+        hudBest: document.getElementById('hud-best'),
         hudTimer: document.getElementById('hud-timer'),
         hudTimerPill: document.getElementById('hud-timer-pill'),
+        hudSpeed: document.getElementById('hud-speed'),
         tutorialBanner: document.getElementById('tutorial-banner'),
         tutorialText: document.getElementById('tutorial-text'),
         dangerBanner: document.getElementById('danger-banner'),
+        srAnnouncer: document.getElementById('sr-announcer'),
         touchControls: document.getElementById('touch-controls'),
         btnStart: document.getElementById('btn-start'),
         btnPause: document.getElementById('btn-pause'),
@@ -572,8 +636,11 @@
         lcRescued: document.getElementById('lc-rescued'),
         lcTimeBonus: document.getElementById('lc-time-bonus'),
         lcTotalScore: document.getElementById('lc-total-score'),
+        vicL1Score: document.getElementById('vic-l1-score'),
+        vicL2Rescues: document.getElementById('vic-l2-rescues'),
         vicTimeBonus: document.getElementById('vic-time-bonus'),
         vicTotalScore: document.getElementById('vic-total-score'),
+        vicBestScore: document.getElementById('vic-best-score'),
         goReason: document.getElementById('go-reason'),
         goLevel: document.getElementById('go-level'),
         goRescued: document.getElementById('go-rescued'),
@@ -587,8 +654,10 @@
       this.state = GAME_STATE.MENU;
       this.levelIndex = 0;
       this.score = 0;
+      this.bestScore = this._loadBestScore();
       this.levelStartScore = 0;
       this.timeRemaining = 45;
+      this.lastLowTimeSecond = -1;
       this.elapsedTime = 0;
       this.wakeAccumulator = 0;
 
@@ -596,6 +665,7 @@
       this.trauma = 0;
       this.shakeTime = 0;
       this.hitStopTimer = 0;
+      this.rescueFlashTimer = 0;
 
       // Level runtime entities
       this.boat = {
@@ -612,6 +682,7 @@
       this.whirlpools = [];
       this.inWhirlpool = false;
       this.inCurrent = false;
+      this.nearRiptide = false;
 
       // Level 1 tutorial tracking
       this.tutorialFlags = {
@@ -626,16 +697,22 @@
         level: '',
         rescued: '',
         score: -1,
+        best: -1,
+        speedText: '',
         timerText: '',
         timerClass: '',
         tutorialText: '',
-        dangerVisible: false,
+        dangerText: '',
       };
 
       this.isTouchDevice =
         'ontouchstart' in window ||
         navigator.maxTouchPoints > 0 ||
         (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      this.prefersReducedMotion =
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      this._applySoundPreference(this._loadMutedPreference());
 
       this.input.bindTouchControls(this.dom.touchControls);
       this._bindUI();
@@ -663,6 +740,11 @@
 
       this.input.onMutePressed = () => this.toggleSound();
       this.input.onPausePressed = () => this.togglePause();
+      this.input.onVisibilityLost = () => {
+        if (this.state === GAME_STATE.PLAYING) {
+          this.showScreen(GAME_STATE.PAUSED);
+        }
+      };
 
       this.dom.btnStart.addEventListener('click', () => {
         unlockAudio();
@@ -710,6 +792,7 @@
       });
 
       this.dom.btnNextLevel.addEventListener('click', () => {
+        if (this.state !== GAME_STATE.LEVEL_COMPLETE) return;
         unlockAudio();
         this._loadLevel(1, true);
       });
@@ -739,11 +822,25 @@
         this.showScreen(GAME_STATE.MENU);
       });
 
-      // Trap Tab focus inside active modal dialogs
+      // Trap Tab focus inside active modal dialogs & support Enter on active modal
       document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab' || this.state === GAME_STATE.PLAYING) return;
+        if (this.state === GAME_STATE.PLAYING) return;
         const activeModal = document.querySelector('.overlay-screen.active');
         if (!activeModal) return;
+
+        if (e.key === 'Enter' && !e.repeat) {
+          const isButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
+          if (!isButton) {
+            const primaryBtn = activeModal.querySelector('.btn-primary:not([disabled]):not([hidden])');
+            if (primaryBtn) {
+              e.preventDefault();
+              primaryBtn.click();
+              return;
+            }
+          }
+        }
+
+        if (e.key !== 'Tab') return;
         const focusables = activeModal.querySelectorAll(
           'button:not([disabled]):not([hidden]), [href], [tabindex]:not([tabindex="-1"])'
         );
@@ -763,19 +860,42 @@
       });
     }
 
+    _loadMutedPreference() {
+      try {
+        return window.localStorage.getItem('rescueBoatMuted') === 'true';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    _applySoundPreference(muted) {
+      this.audio.setMuted(muted);
+      this.dom.btnSound.setAttribute('aria-pressed', String(!muted));
+      this.dom.soundIcon.textContent = muted ? '🔇' : '🔊';
+      this.dom.soundLabel.textContent = muted ? 'Sound OFF' : 'Sound ON';
+    }
+
     toggleSound() {
       const nextMuted = !this.audio.muted;
-      this.audio.setMuted(nextMuted);
-      this.dom.btnSound.setAttribute('aria-pressed', String(!nextMuted));
-      this.dom.soundIcon.textContent = nextMuted ? '🔇' : '🔊';
-      this.dom.soundLabel.textContent = nextMuted ? 'Sound OFF' : 'Sound ON';
+      this._applySoundPreference(nextMuted);
+      try {
+        window.localStorage.setItem('rescueBoatMuted', String(nextMuted));
+      } catch (_) {}
+    }
+
+    _announce(message) {
+      if (this.dom.srAnnouncer) {
+        this.dom.srAnnouncer.textContent = message;
+      }
     }
 
     togglePause() {
       if (this.state === GAME_STATE.PLAYING) {
         this.showScreen(GAME_STATE.PAUSED);
+        this._announce('Game paused.');
       } else if (this.state === GAME_STATE.PAUSED) {
         this.showScreen(GAME_STATE.PLAYING);
+        this._announce('Game resumed.');
       }
     }
 
@@ -825,6 +945,7 @@
       if (newState !== GAME_STATE.PLAYING) {
         this.dom.tutorialBanner.classList.add('hidden');
         this.dom.dangerBanner.classList.add('hidden');
+        this._hudCache.dangerText = '';
         this.audio.updateEngine(0, false, false);
       } else {
         this._syncHUD();
@@ -841,10 +962,13 @@
       const lvl = LEVELS[index];
       this.levelStartScore = this.score;
       this.timeRemaining = lvl.timeLimit;
+      this.lastLowTimeSecond = -1;
       this.trauma = 0;
       this.hitStopTimer = 0;
+      this.rescueFlashTimer = 0;
       this.inWhirlpool = false;
       this.inCurrent = false;
+      this.nearRiptide = false;
       this.particles.clear();
 
       this.boat.x = lvl.start.x;
@@ -879,6 +1003,7 @@
 
       if (startPlaying) {
         this.showScreen(GAME_STATE.PLAYING);
+        this._announce(`${lvl.shortName} started. ${lvl.survivors.length} survivors to rescue.`);
       } else {
         this._syncHUD();
       }
@@ -898,6 +1023,9 @@
         if (this.trauma > 0) {
           this.trauma = Math.max(0, this.trauma - 1.5 * rawDt);
           this.shakeTime += rawDt * 32;
+        }
+        if (this.rescueFlashTimer > 0) {
+          this.rescueFlashTimer = Math.max(0, this.rescueFlashTimer - rawDt);
         }
 
         if (this.hitStopTimer > 0) {
@@ -926,6 +1054,13 @@
       if (this.timeRemaining <= 0) {
         this._triggerGameOver('Time expired before all survivors could be reached.');
         return;
+      }
+      if (this.timeRemaining <= 10) {
+        const sec = Math.ceil(this.timeRemaining);
+        if (sec !== this.lastLowTimeSecond) {
+          this.lastLowTimeSecond = sec;
+          this.audio.playLowTimeTick();
+        }
       }
 
       // 2. Read Input Actions
@@ -1050,6 +1185,7 @@
       }
 
       // 10. Dangerous Riptide Collision Check
+      this.nearRiptide = false;
       for (let i = 0; i < lvl.riptides.length; i++) {
         const r = lvl.riptides[i];
         const closestX = Math.max(r.x, Math.min(this.boat.x, r.x + r.w));
@@ -1058,6 +1194,9 @@
 
         if (dist < 75) {
           this.tutorialFlags.nearedRiptide = true;
+        }
+        if (dist < 42) {
+          this.nearRiptide = true;
         }
         if (dist < BOAT_CONFIG.radius * 0.72) {
           this._triggerGameOver('Your rescue boat entered a deadly red riptide zone!');
@@ -1080,7 +1219,9 @@
           this.score += POINTS_PER_SURVIVOR;
           this.trauma = Math.min(1, this.trauma + 0.28);
           this.hitStopTimer = 0.04;
+          this.rescueFlashTimer = 0.38;
           this.audio.playRescue(rescuedCount - 1);
+          this._announce(`Survivor rescued. ${rescuedCount} of ${this.survivors.length} saved.`);
 
           // Spawn celebration burst
           this.particles.spawn(s.x, s.y, 0, 0, 0.45, 14, '#facc15', 'ring');
@@ -1139,9 +1280,28 @@
       this._syncHUD();
     }
 
+    _loadBestScore() {
+      try {
+        const saved = Number(window.localStorage.getItem('rescueBoatBestScore'));
+        return Number.isFinite(saved) && saved > 0 ? Math.floor(saved) : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _saveBestScore(score) {
+      if (score <= this.bestScore) return;
+      this.bestScore = score;
+      try {
+        window.localStorage.setItem('rescueBoatBestScore', String(this.bestScore));
+      } catch (_) {}
+    }
+
     _handleLevelComplete() {
+      if (this.state !== GAME_STATE.PLAYING) return;
       const timeBonus = Math.ceil(this.timeRemaining) * TIME_BONUS_PER_SECOND;
       this.score += timeBonus;
+      this._saveBestScore(this.score);
       this.audio.playLevelComplete();
       this._syncHUD();
 
@@ -1151,13 +1311,24 @@
         this.dom.lcTotalScore.textContent = String(this.score);
         this.showScreen(GAME_STATE.LEVEL_COMPLETE);
       } else {
+        const l2RescuesPts = this.survivors.length * POINTS_PER_SURVIVOR;
+        if (this.dom.vicL1Score) {
+          this.dom.vicL1Score.textContent = `${this.levelStartScore} pts`;
+        }
+        if (this.dom.vicL2Rescues) {
+          this.dom.vicL2Rescues.textContent = `+${l2RescuesPts} pts`;
+        }
         this.dom.vicTimeBonus.textContent = `+${timeBonus} pts (${Math.ceil(this.timeRemaining)}s)`;
         this.dom.vicTotalScore.textContent = String(this.score);
+        if (this.dom.vicBestScore) {
+          this.dom.vicBestScore.textContent = String(this.bestScore);
+        }
         this.showScreen(GAME_STATE.VICTORY);
       }
     }
 
     _triggerGameOver(reason) {
+      if (this.state !== GAME_STATE.PLAYING) return;
       this.trauma = 0.85;
       this.hitStopTimer = 0.08;
       this.audio.playDefeat();
@@ -1183,6 +1354,7 @@
       this.dom.goRescued.textContent = `${rescued} / ${this.survivors.length}`;
       this.dom.goScore.textContent = String(this.score);
       this._syncHUD();
+      this._announce(`Vessel lost. ${reason}`);
       this.showScreen(GAME_STATE.GAME_OVER);
     }
 
@@ -1214,6 +1386,15 @@
         this.dom.hudScore.textContent = String(this.score);
         this._hudCache.score = this.score;
       }
+      if (this.dom.hudBest && this._hudCache.best !== this.bestScore) {
+        this.dom.hudBest.textContent = String(this.bestScore);
+        this._hudCache.best = this.bestScore;
+      }
+      const speedText = `${Math.round(this.boat.speed / 10)} kt`;
+      if (this.dom.hudSpeed && this._hudCache.speedText !== speedText) {
+        this.dom.hudSpeed.textContent = speedText;
+        this._hudCache.speedText = speedText;
+      }
       if (this._hudCache.timerText !== timerText) {
         this.dom.hudTimer.textContent = timerText;
         this._hudCache.timerText = timerText;
@@ -1223,10 +1404,23 @@
         this._hudCache.timerClass = timerClass;
       }
 
-      // Danger banner for whirlpool pull
-      if (this.state === GAME_STATE.PLAYING && this.inWhirlpool !== this._hudCache.dangerVisible) {
-        this._hudCache.dangerVisible = this.inWhirlpool;
-        this.dom.dangerBanner.classList.toggle('hidden', !this.inWhirlpool);
+      // Danger banner for whirlpool pull or riptide proximity
+      let dangerText = '';
+      if (this.state === GAME_STATE.PLAYING) {
+        if (this.inWhirlpool) {
+          dangerText = '⚠ WHIRLPOOL PULL — COUNTER-STEER!';
+        } else if (this.nearRiptide) {
+          dangerText = '⚠ RIPTIDE NEARBY — STEER CLEAR!';
+        }
+      }
+      if (dangerText !== this._hudCache.dangerText) {
+        this._hudCache.dangerText = dangerText;
+        if (dangerText) {
+          this.dom.dangerBanner.textContent = dangerText;
+          this.dom.dangerBanner.classList.remove('hidden');
+        } else {
+          this.dom.dangerBanner.classList.add('hidden');
+        }
       }
 
       // Level 1 progressive tutorial banner
@@ -1253,6 +1447,14 @@
       }
     }
 
+    _configureCanvasDPR() {
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (nextDpr === this.dpr && this.canvas.width === ARENA_WIDTH * nextDpr) return;
+      this.dpr = nextDpr;
+      this.canvas.width = ARENA_WIDTH * this.dpr;
+      this.canvas.height = ARENA_HEIGHT * this.dpr;
+    }
+
     // =========================================================================
     // PROCEDURAL CANVAS RENDERER (2d-games & create-game-assets skills)
     // =========================================================================
@@ -1261,21 +1463,18 @@
       const lvl = LEVELS[this.levelIndex];
 
       ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-      // Trauma-based camera shake
-      if (this.trauma > 0) {
+      // Trauma-based camera shake (skipped if user prefers reduced motion)
+      if (this.trauma > 0 && !this.prefersReducedMotion) {
         const shake = this.trauma * this.trauma;
         const ox = 10 * shake * Math.sin(this.shakeTime * 1.7);
         const oy = 8 * shake * Math.sin(this.shakeTime * 2.3);
         ctx.translate(ox, oy);
       }
 
-      // Layer 1: Deep Navy Ocean Background
-      const oceanGrad = ctx.createLinearGradient(0, 0, 0, ARENA_HEIGHT);
-      oceanGrad.addColorStop(0, '#072247');
-      oceanGrad.addColorStop(0.5, '#092d5e');
-      oceanGrad.addColorStop(1, '#061a38');
-      ctx.fillStyle = oceanGrad;
+      // Layer 1: Deep Navy Ocean Background (cached gradient)
+      ctx.fillStyle = this.oceanGrad;
       ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 
       // Animated subtle wave lines
@@ -1327,7 +1526,7 @@
       ctx.strokeStyle = 'rgba(34, 211, 238, 0.42)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(c.x, c.y, c.w, c.h, 12);
+      drawRoundedRect(ctx, c.x, c.y, c.w, c.h, 12);
       ctx.fill();
       ctx.stroke();
 
@@ -1379,7 +1578,7 @@
       ctx.strokeStyle = `rgba(248, 113, 113, ${0.7 + pulse * 0.25})`;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(r.x, r.y, r.w, r.h, 10);
+      drawRoundedRect(ctx, r.x, r.y, r.w, r.h, 10);
       ctx.fill();
       ctx.stroke();
 
@@ -1504,6 +1703,26 @@
     _drawBoat(ctx, boat) {
       ctx.save();
       ctx.translate(boat.x, boat.y);
+
+      // Subtle cyan aura when riding a safe current lane
+      if (this.inCurrent && this.state === GAME_STATE.PLAYING) {
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Golden confirmation halo right after rescuing a survivor
+      if (this.rescueFlashTimer > 0) {
+        const progress = 1 - this.rescueFlashTimer / 0.38;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(1 - progress) * 0.85})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20 + progress * 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.rotate(boat.angle);
 
       // Water shadow
@@ -1543,14 +1762,14 @@
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(-10, -6.5, 16, 13, 4);
+      drawRoundedRect(ctx, -10, -6.5, 16, 13, 4);
       ctx.fill();
       ctx.stroke();
 
       // Dark tinted windshield
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
-      ctx.roundRect(1, -5, 4.5, 10, 1.5);
+      drawRoundedRect(ctx, 1, -5, 4.5, 10, 1.5);
       ctx.fill();
 
       // Twin outboard motors at stern (-X)
@@ -1574,6 +1793,10 @@
 
   // Boot the game once DOM is ready
   window.addEventListener('DOMContentLoaded', () => {
-    window.__rescueBoatGame = new RescueBoatGame();
+    try {
+      window.__rescueBoatGame = new RescueBoatGame();
+    } catch (err) {
+      console.error('Failed to initialize Rescue Boat:', err);
+    }
   });
 })();

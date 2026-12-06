@@ -5,7 +5,7 @@
 - **Tested URL:** `http://127.0.0.1:8127/index.html` (HTTP 200)
 - **Branch:** `rescue-boat-improvements`
 - **Syntax Check:** `node --check game.js` passed (exit code 0)
-- **Overall Status:** Core gameplay, Pause/Resume, modal accessibility focus trap, mobile `390x844` layout, Level 1 completion (`4/4`), Timer-Expiry (`0.0s`) defeat & retry, Level 2 currents/whirlpool pull/core defeat & retry, and zero console errors all verified **PASS** in live browser testing. **Level 2 Victory (`6/6`)** and **physical touch-screen pointer gestures** remain **UNTESTED** in a live browser.
+- **Overall Status:** Core gameplay, Pause/Resume, modal accessibility focus trap, mobile `390x844` & `667x375` layout, Level 1 completion (`4/4`), Timer-Expiry (`0.0s`) defeat & retry, Level 2 `6/6` **MISSION VICTORY!**, Play Again / Main Menu reset, and zero console errors all verified **PASS** in live browser testing. Only **physical touch-screen pointer gestures** remain **UNTESTED** on hardware.
 
 ## Browser-Tested Results
 
@@ -20,7 +20,12 @@
 | 7 | Timer Expiry (`0.0s`) Defeat & Retry | PASS | Waiting for countdown to reach `0.0s` triggered `VESSEL LOST` (`Time expired before all survivors could be reached.`); `Retry Level` reset Level 1 cleanly. |
 | 8 | Level 1 Completion -> Level 2 | PASS | Rescued `4 / 4` survivors (`+100` each); `LEVEL 1 COMPLETE!` showed `+290 pts (29s)` bonus and `690` total; `Continue to Level 2` loaded `0 / 6`, `55.0s`. |
 | 9 | Level 2 Hazards, Defeat & Retry | PASS | Verified `EAST JET` drift, `⚠ WHIRLPOOL PULL — COUNTER-STEER!`, `3 / 6` rescues (`990` pts), whirlpool core `VESSEL LOST`, and `Retry Level` reset (`0 / 6`, `690` pts, `55.0s`). |
-| 10 | Browser Console Errors | PASS | Zero console errors across all test runs. |
+| 10 | Level 2 Victory (`6 / 6`) & Post-Victory | PASS | Rescued `6 / 6` in Level 2 (`25.6s` left); `MISSION VICTORY!` showed L1 `600 pts`, L2 `+600 pts`, Time Bonus `+260 pts (26s)`, Final Score `1460`, Best `1460`. `Play Again` & `Main Menu` reset cleanly. |
+| 11 | HUD Telemetry (`BEST` & `SPEED`) | PASS | Verified `RESCUED`, `SCORE`, `BEST`, `TIME`, `SPEED` pills; holding `W` for 500ms raised `SPEED` from `0 kt` to `19 kt`. |
+| 12 | Mute Persistence (`localStorage`) | PASS | Toggled `Sound ON` -> `Sound OFF`, reloaded page, confirmed `Sound OFF` persisted, then toggled back to `Sound ON`. |
+| 13 | Landscape Mobile (`667x375`) | PASS | Verified zero horizontal overflow (`overflows: []`) on both Main Menu and active gameplay. |
+| 14 | Pause Button `[hidden]` Visibility | PASS | Verified `#btn-pause` is hidden on Main Menu, visible during Level 1, and hidden again upon Pause -> Main Menu. |
+| 15 | Browser Console Errors | PASS | Zero console errors across all test runs. |
 
 ## Code-Inspected & Untested Features
 
@@ -28,8 +33,8 @@
 |---------|---------------------|--------|-------|
 | JavaScript Syntax | `node --check game.js` | PASS | Exited with code 0 after final code edit. |
 | Touch Controls (`pointerdown`/`pointerup`) | Code-inspected | CODE-INSPECTED | Multi-pointer `touchHeld` map in `InputManager` and `.touch-controls` overlay; not tested on a physical touch screen. |
-| Audio Context State Guards | Code-inspected | CODE-INSPECTED | `AudioEngine` guards all SFX on `this.ctx.state === 'running'` and catches `AudioCtx` init errors. |
-| Level 2 Victory (`6 / 6`) | Not reached in browser | UNTESTED | Best live run reached `3 / 6` before whirlpool core defeat. |
+| Audio Context State Guards & Low-Time Tick | Code-inspected | CODE-INSPECTED | `AudioEngine` guards all SFX on `this.ctx.state === 'running'`, catches `AudioCtx` init errors, and plays `880 Hz` tick at `<= 10s`. |
+| Auto-Pause, Reduced Motion, HiDPI & `roundRect` | Code-inspected | CODE-INSPECTED | Verified in `game.js` and `style.css` (`blur`/`visibilitychange` auto-pause, `prefers-reduced-motion`, `dpr <= 2`, `drawRoundedRect` fallback). |
 
 ---
 
