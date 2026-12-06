@@ -665,6 +665,7 @@
       this.whirlpools = [];
       this.inWhirlpool = false;
       this.inCurrent = false;
+      this.nearRiptide = false;
 
       // Level 1 tutorial tracking
       this.tutorialFlags = {
@@ -684,7 +685,7 @@
         timerText: '',
         timerClass: '',
         tutorialText: '',
-        dangerVisible: false,
+        dangerText: '',
       };
 
       this.isTouchDevice =
@@ -896,6 +897,7 @@
       if (newState !== GAME_STATE.PLAYING) {
         this.dom.tutorialBanner.classList.add('hidden');
         this.dom.dangerBanner.classList.add('hidden');
+        this._hudCache.dangerText = '';
         this.audio.updateEngine(0, false, false);
       } else {
         this._syncHUD();
@@ -918,6 +920,7 @@
       this.rescueFlashTimer = 0;
       this.inWhirlpool = false;
       this.inCurrent = false;
+      this.nearRiptide = false;
       this.particles.clear();
 
       this.boat.x = lvl.start.x;
@@ -1134,6 +1137,7 @@
       }
 
       // 10. Dangerous Riptide Collision Check
+      this.nearRiptide = false;
       for (let i = 0; i < lvl.riptides.length; i++) {
         const r = lvl.riptides[i];
         const closestX = Math.max(r.x, Math.min(this.boat.x, r.x + r.w));
@@ -1142,6 +1146,9 @@
 
         if (dist < 75) {
           this.tutorialFlags.nearedRiptide = true;
+        }
+        if (dist < 42) {
+          this.nearRiptide = true;
         }
         if (dist < BOAT_CONFIG.radius * 0.72) {
           this._triggerGameOver('Your rescue boat entered a deadly red riptide zone!');
@@ -1349,10 +1356,23 @@
         this._hudCache.timerClass = timerClass;
       }
 
-      // Danger banner for whirlpool pull
-      if (this.state === GAME_STATE.PLAYING && this.inWhirlpool !== this._hudCache.dangerVisible) {
-        this._hudCache.dangerVisible = this.inWhirlpool;
-        this.dom.dangerBanner.classList.toggle('hidden', !this.inWhirlpool);
+      // Danger banner for whirlpool pull or riptide proximity
+      let dangerText = '';
+      if (this.state === GAME_STATE.PLAYING) {
+        if (this.inWhirlpool) {
+          dangerText = '⚠ WHIRLPOOL PULL — COUNTER-STEER!';
+        } else if (this.nearRiptide) {
+          dangerText = '⚠ RIPTIDE NEARBY — STEER CLEAR!';
+        }
+      }
+      if (dangerText !== this._hudCache.dangerText) {
+        this._hudCache.dangerText = dangerText;
+        if (dangerText) {
+          this.dom.dangerBanner.textContent = dangerText;
+          this.dom.dangerBanner.classList.remove('hidden');
+        } else {
+          this.dom.dangerBanner.classList.add('hidden');
+        }
       }
 
       // Level 1 progressive tutorial banner
