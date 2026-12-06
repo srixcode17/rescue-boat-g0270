@@ -554,6 +554,7 @@
         hudLevel: document.getElementById('hud-level'),
         hudRescued: document.getElementById('hud-rescued'),
         hudScore: document.getElementById('hud-score'),
+        hudBest: document.getElementById('hud-best'),
         hudTimer: document.getElementById('hud-timer'),
         hudTimerPill: document.getElementById('hud-timer-pill'),
         tutorialBanner: document.getElementById('tutorial-banner'),
@@ -584,6 +585,7 @@
         lcTotalScore: document.getElementById('lc-total-score'),
         vicTimeBonus: document.getElementById('vic-time-bonus'),
         vicTotalScore: document.getElementById('vic-total-score'),
+        vicBestScore: document.getElementById('vic-best-score'),
         goReason: document.getElementById('go-reason'),
         goLevel: document.getElementById('go-level'),
         goRescued: document.getElementById('go-rescued'),
@@ -597,6 +599,7 @@
       this.state = GAME_STATE.MENU;
       this.levelIndex = 0;
       this.score = 0;
+      this.bestScore = this._loadBestScore();
       this.levelStartScore = 0;
       this.timeRemaining = 45;
       this.elapsedTime = 0;
@@ -636,6 +639,7 @@
         level: '',
         rescued: '',
         score: -1,
+        best: -1,
         timerText: '',
         timerClass: '',
         tutorialText: '',
@@ -1154,9 +1158,27 @@
       this._syncHUD();
     }
 
+    _loadBestScore() {
+      try {
+        const saved = Number(window.localStorage.getItem('rescueBoatBestScore'));
+        return Number.isFinite(saved) && saved > 0 ? Math.floor(saved) : 0;
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    _saveBestScore(score) {
+      if (score <= this.bestScore) return;
+      this.bestScore = score;
+      try {
+        window.localStorage.setItem('rescueBoatBestScore', String(this.bestScore));
+      } catch (_) {}
+    }
+
     _handleLevelComplete() {
       const timeBonus = Math.ceil(this.timeRemaining) * TIME_BONUS_PER_SECOND;
       this.score += timeBonus;
+      this._saveBestScore(this.score);
       this.audio.playLevelComplete();
       this._syncHUD();
 
@@ -1168,6 +1190,9 @@
       } else {
         this.dom.vicTimeBonus.textContent = `+${timeBonus} pts (${Math.ceil(this.timeRemaining)}s)`;
         this.dom.vicTotalScore.textContent = String(this.score);
+        if (this.dom.vicBestScore) {
+          this.dom.vicBestScore.textContent = String(this.bestScore);
+        }
         this.showScreen(GAME_STATE.VICTORY);
       }
     }
@@ -1228,6 +1253,10 @@
       if (this._hudCache.score !== this.score) {
         this.dom.hudScore.textContent = String(this.score);
         this._hudCache.score = this.score;
+      }
+      if (this.dom.hudBest && this._hudCache.best !== this.bestScore) {
+        this.dom.hudBest.textContent = String(this.bestScore);
+        this._hudCache.best = this.bestScore;
       }
       if (this._hudCache.timerText !== timerText) {
         this.dom.hudTimer.textContent = timerText;
