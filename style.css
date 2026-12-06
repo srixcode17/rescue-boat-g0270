@@ -589,3 +589,17 @@ kbd {
     padding: 18px 16px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-timer.critical .stat-value,
+  .danger-banner {
+    animation: none;
+  }
+
+  .overlay-screen,
+  .modal-card,
+  .btn,
+  .touch-btn {
+    transition: none;
+  }
+}

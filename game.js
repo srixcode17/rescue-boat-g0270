@@ -668,6 +668,8 @@
         'ontouchstart' in window ||
         navigator.maxTouchPoints > 0 ||
         (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      this.prefersReducedMotion =
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
       this.input.bindTouchControls(this.dom.touchControls);
       this._bindUI();
@@ -1346,8 +1348,8 @@
       ctx.save();
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-      // Trauma-based camera shake
-      if (this.trauma > 0) {
+      // Trauma-based camera shake (skipped if user prefers reduced motion)
+      if (this.trauma > 0 && !this.prefersReducedMotion) {
         const shake = this.trauma * this.trauma;
         const ox = 10 * shake * Math.sin(this.shakeTime * 1.7);
         const oy = 8 * shake * Math.sin(this.shakeTime * 2.3);
