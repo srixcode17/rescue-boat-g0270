@@ -545,6 +545,9 @@
     constructor() {
       this.canvas = document.getElementById('game-canvas');
       this.ctx = this.canvas.getContext('2d');
+      this.dpr = 1;
+      this._configureCanvasDPR();
+      window.addEventListener('resize', () => this._configureCanvasDPR());
 
       // HUD DOM references (event-driven updates only)
       this.dom = {
@@ -1265,6 +1268,14 @@
       }
     }
 
+    _configureCanvasDPR() {
+      const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (nextDpr === this.dpr && this.canvas.width === ARENA_WIDTH * nextDpr) return;
+      this.dpr = nextDpr;
+      this.canvas.width = ARENA_WIDTH * this.dpr;
+      this.canvas.height = ARENA_HEIGHT * this.dpr;
+    }
+
     // =========================================================================
     // PROCEDURAL CANVAS RENDERER (2d-games & create-game-assets skills)
     // =========================================================================
@@ -1273,6 +1284,7 @@
       const lvl = LEVELS[this.levelIndex];
 
       ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
       // Trauma-based camera shake
       if (this.trauma > 0) {
