@@ -39,9 +39,10 @@
 - `reverse`: `S` / `ArrowDown` (and touch `▼`)
 - `turnLeft`: `A` / `ArrowLeft` (and touch `◀`)
 - `turnRight`: `D` / `ArrowRight` (and touch `▶`)
-- `pause`: `P` / `Escape` (plus HUD Pause button)
+- `pause`: `P` / `Escape` (plus HUD Pause button; auto-pauses on window `blur` / hidden tab)
 - `restart`: `R` (plus HUD/modal Restart buttons)
-- `mute`: `M` (plus HUD Sound button)
+- `mute`: `M` (plus HUD Sound button, persisted in `localStorage`)
+- `confirm`: `Enter` (triggers primary action on active modal dialogs)
 - Window `blur` / `visibilitychange` clears held keyboard and touch inputs so inputs never stick.
 
 ---
@@ -101,7 +102,8 @@ Procedural Web Audio API synthesizer (`AudioEngine`):
 - **Engine Hum:** Continuous low-pass filtered triangle/sawtooth oscillator whose frequency and gain scale smoothly with boat speed and throttle.
 - **Water Wake / Splash:** Filtered white-noise burst when turning hard or accelerating.
 - **Rescue Confirmation:** Bright ascending two-tone chime (`C5 → E5 → G5`) with slight pitch variation.
-- **Whirlpool Danger Warning:** Subtle low-frequency sonar pulse when inside a whirlpool's outer pull radius.
+- **Whirlpool & Riptide Danger Warnings:** Subtle low-frequency sonar pulse inside a whirlpool's outer pull radius, plus HUD danger banners for both whirlpool pull and riptide proximity.
+- **Low-Time Countdown Tick:** Subtle `880 Hz` audio blip once per second during the final 10 seconds.
 - **Level Complete / Victory / Defeat:** Distinct musical stingers.
 
 ---
@@ -110,9 +112,14 @@ Procedural Web Audio API synthesizer (`AudioEngine`):
 
 - **Screens:**
   1. Main Menu (Title, premise, controls legend, Start Mission button, Sound toggle)
-  2. Level 1 Gameplay (HUD + Canvas + Tutorial banner)
+  2. Level 1 Gameplay (HUD with `RESCUED`, `SCORE`, `BEST`, `TIME`, `SPEED` + Canvas + Tutorial banner)
   3. Level 1 Complete (Rescued count, time bonus, total score, Next Level button)
-  4. Level 2 Gameplay (HUD + Canvas)
-  5. Final Victory Screen (Final score, breakdown, Play Again button)
-  6. Game-Over Screen (Cause of failure: Time Expired / Riptide / Whirlpool Core, Retry Level & Main Menu buttons)
-- **Event-Driven HUD:** DOM HUD elements update only when their underlying values change (`score`, `rescued`, `timer` whole/tenth second, `level`), avoiding unnecessary DOM writes per frame.
+  4. Paused Overlay (Frozen timer/physics/particles/audio; Resume, Restart Level, Main Menu)
+  5. Level 2 Gameplay (HUD + Canvas)
+  6. Final Victory Screen (Level 1 subtotal, Level 2 rescues, time bonus, final score, personal best, Play Again & Main Menu)
+  7. Game-Over Screen (Cause of failure: Time Expired / Riptide / Whirlpool Core, Retry Level & Main Menu buttons)
+- **Accessibility & Performance:**
+  - `prefers-reduced-motion` disables camera shake and CSS pulse animations.
+  - HiDPI canvas scaling (`devicePixelRatio` capped at `2`) and cached ocean gradient.
+  - `aria-live="polite"` announcer for rescues, pauses, and game outcomes; `Tab`/`Shift+Tab` focus trap on active modals.
+- **Event-Driven HUD:** DOM HUD elements update only when their underlying values change (`score`, `best`, `rescued`, `speedText`, `timer`, `level`), avoiding unnecessary DOM writes per frame.
