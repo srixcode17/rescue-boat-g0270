@@ -772,6 +772,7 @@
       });
 
       this.dom.btnNextLevel.addEventListener('click', () => {
+        if (this.state !== GAME_STATE.LEVEL_COMPLETE) return;
         unlockAudio();
         this._loadLevel(1, true);
       });
@@ -1242,6 +1243,7 @@
     }
 
     _handleLevelComplete() {
+      if (this.state !== GAME_STATE.PLAYING) return;
       const timeBonus = Math.ceil(this.timeRemaining) * TIME_BONUS_PER_SECOND;
       this.score += timeBonus;
       this._saveBestScore(this.score);
@@ -1271,6 +1273,7 @@
     }
 
     _triggerGameOver(reason) {
+      if (this.state !== GAME_STATE.PLAYING) return;
       this.trauma = 0.85;
       this.hitStopTimer = 0.08;
       this.audio.playDefeat();
