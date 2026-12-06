@@ -595,6 +595,7 @@
         tutorialBanner: document.getElementById('tutorial-banner'),
         tutorialText: document.getElementById('tutorial-text'),
         dangerBanner: document.getElementById('danger-banner'),
+        srAnnouncer: document.getElementById('sr-announcer'),
         touchControls: document.getElementById('touch-controls'),
         btnStart: document.getElementById('btn-start'),
         btnPause: document.getElementById('btn-pause'),
@@ -832,11 +833,19 @@
       this.dom.soundLabel.textContent = nextMuted ? 'Sound OFF' : 'Sound ON';
     }
 
+    _announce(message) {
+      if (this.dom.srAnnouncer) {
+        this.dom.srAnnouncer.textContent = message;
+      }
+    }
+
     togglePause() {
       if (this.state === GAME_STATE.PLAYING) {
         this.showScreen(GAME_STATE.PAUSED);
+        this._announce('Game paused.');
       } else if (this.state === GAME_STATE.PAUSED) {
         this.showScreen(GAME_STATE.PLAYING);
+        this._announce('Game resumed.');
       }
     }
 
@@ -942,6 +951,7 @@
 
       if (startPlaying) {
         this.showScreen(GAME_STATE.PLAYING);
+        this._announce(`${lvl.shortName} started. ${lvl.survivors.length} survivors to rescue.`);
       } else {
         this._syncHUD();
       }
@@ -1155,6 +1165,7 @@
           this.hitStopTimer = 0.04;
           this.rescueFlashTimer = 0.38;
           this.audio.playRescue(rescuedCount - 1);
+          this._announce(`Survivor rescued. ${rescuedCount} of ${this.survivors.length} saved.`);
 
           // Spawn celebration burst
           this.particles.spawn(s.x, s.y, 0, 0, 0.45, 14, '#facc15', 'ring');
@@ -1285,6 +1296,7 @@
       this.dom.goRescued.textContent = `${rescued} / ${this.survivors.length}`;
       this.dom.goScore.textContent = String(this.score);
       this._syncHUD();
+      this._announce(`Vessel lost. ${reason}`);
       this.showScreen(GAME_STATE.GAME_OVER);
     }
 
