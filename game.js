@@ -439,6 +439,7 @@
       this.onMutePressed = null;
       this.onPausePressed = null;
       this.onFirstGesture = null;
+      this.onVisibilityLost = null;
       this._bindEvents();
     }
 
@@ -508,9 +509,15 @@
         }
       });
 
-      window.addEventListener('blur', () => this.clear());
+      window.addEventListener('blur', () => {
+        this.clear();
+        if (this.onVisibilityLost) this.onVisibilityLost();
+      });
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) this.clear();
+        if (document.hidden) {
+          this.clear();
+          if (this.onVisibilityLost) this.onVisibilityLost();
+        }
       });
     }
 
@@ -663,6 +670,11 @@
 
       this.input.onMutePressed = () => this.toggleSound();
       this.input.onPausePressed = () => this.togglePause();
+      this.input.onVisibilityLost = () => {
+        if (this.state === GAME_STATE.PLAYING) {
+          this.showScreen(GAME_STATE.PAUSED);
+        }
+      };
 
       this.dom.btnStart.addEventListener('click', () => {
         unlockAudio();
