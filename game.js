@@ -137,7 +137,11 @@
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
 
-      this.ctx = new AudioCtx();
+      try {
+        this.ctx = new AudioCtx();
+      } catch (_) {
+        return;
+      }
       this.masterGain = this.ctx.createGain();
       this.masterGain.gain.value = this.muted ? 0 : 0.72;
       this.masterGain.connect(this.ctx.destination);
@@ -223,7 +227,7 @@
     }
 
     playRescue(comboIndex = 0) {
-      if (!this.initialized || this.muted || !this.ctx) return;
+      if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const pitchShift = 1 + (comboIndex % 4) * 0.04;
       const notes = [523.25, 659.25, 783.99];
@@ -243,7 +247,7 @@
     }
 
     playWhirlpoolWarning() {
-      if (!this.initialized || this.muted || !this.ctx) return;
+      if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       if (now - this.lastWarningAt < 0.65) return;
       this.lastWarningAt = now;
@@ -263,7 +267,7 @@
     }
 
     playLevelComplete() {
-      if (!this.initialized || this.muted || !this.ctx) return;
+      if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((freq, idx) => {
@@ -282,7 +286,7 @@
     }
 
     playDefeat() {
-      if (!this.initialized || this.muted || !this.ctx) return;
+      if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const notes = [311.13, 261.63, 196.0];
       notes.forEach((freq, idx) => {
@@ -733,6 +737,29 @@
         this.score = 0;
         this._loadLevel(0, false);
         this.showScreen(GAME_STATE.MENU);
+      });
+
+      // Trap Tab focus inside active modal dialogs
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab' || this.state === GAME_STATE.PLAYING) return;
+        const activeModal = document.querySelector('.overlay-screen.active');
+        if (!activeModal) return;
+        const focusables = activeModal.querySelectorAll(
+          'button:not([disabled]):not([hidden]), [href], [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusables.length) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        } else if (!activeModal.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
       });
     }
 
@@ -1531,12 +1558,13 @@
       ctx.fillRect(-24, -7, 4, 4.5);
       ctx.fillRect(-24, 2.5, 4, 4.5);
 
-      // Subtle thruster glow when accelerating
+      // Subtle thruster glow when accelerating (deterministic pulse)
       if (boat.throttle > 0) {
+        const pulse = 3.2 + 0.8 * Math.sin(this.elapsedTime * 32);
         ctx.fillStyle = 'rgba(186, 230, 253, 0.85)';
         ctx.beginPath();
-        ctx.arc(-26, -4.5, 2.5 + Math.random() * 1.5, 0, Math.PI * 2);
-        ctx.arc(-26, 4.5, 2.5 + Math.random() * 1.5, 0, Math.PI * 2);
+        ctx.arc(-26, -4.5, pulse, 0, Math.PI * 2);
+        ctx.arc(-26, 4.5, pulse, 0, Math.PI * 2);
         ctx.fill();
       }
 

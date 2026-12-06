@@ -76,7 +76,7 @@
         </div>
 
         <!-- SCREEN 1: MAIN MENU -->
-        <section id="screen-menu" class="overlay-screen active" aria-labelledby="menu-title">
+        <section id="screen-menu" class="overlay-screen active" role="dialog" aria-modal="true" aria-labelledby="menu-title">
           <div class="modal-card menu-card">
             <div class="menu-eyebrow">COAST GUARD DISPATCH • G0270</div>
             <h2 id="menu-title" class="modal-title">RESCUE BOAT</h2>
@@ -92,7 +92,8 @@
                   <li><kbd>W</kbd> / <kbd>↑</kbd> <span>Accelerate Forward</span></li>
                   <li><kbd>S</kbd> / <kbd>↓</kbd> <span>Reverse / Brake</span></li>
                   <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> <span>Steer Left / Right</span></li>
-                  <li><kbd>R</kbd> <span>Restart Level</span></li>
+                  <li><kbd>P</kbd> / <kbd>Esc</kbd> <span>Pause / Resume</span></li>
+                  <li><kbd>R</kbd> <span>Restart</span> · <kbd>M</kbd> <span>Mute</span></li>
                 </ul>
               </div>
 
@@ -116,7 +117,7 @@
         </section>
 
         <!-- SCREEN 3: LEVEL 1 COMPLETE -->
-        <section id="screen-level-complete" class="overlay-screen" aria-labelledby="lc-title" hidden>
+        <section id="screen-level-complete" class="overlay-screen" role="dialog" aria-modal="true" aria-labelledby="lc-title" hidden>
           <div class="modal-card">
             <div class="menu-eyebrow success-text">SECTOR SECURED</div>
             <h2 id="lc-title" class="modal-title">LEVEL 1 COMPLETE!</h2>
@@ -146,7 +147,7 @@
         </section>
 
         <!-- SCREEN 4: PAUSED -->
-        <section id="screen-paused" class="overlay-screen" aria-labelledby="pause-title" hidden>
+        <section id="screen-paused" class="overlay-screen" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
           <div class="modal-card">
             <div class="menu-eyebrow">MISSION ON HOLD</div>
             <h2 id="pause-title" class="modal-title">GAME PAUSED</h2>
@@ -168,7 +169,7 @@
         </section>
 
         <!-- SCREEN 5: FINAL VICTORY -->
-        <section id="screen-victory" class="overlay-screen" aria-labelledby="vic-title" hidden>
+        <section id="screen-victory" class="overlay-screen" role="dialog" aria-modal="true" aria-labelledby="vic-title" hidden>
           <div class="modal-card">
             <div class="menu-eyebrow success-text">ALL HANDS SAVED</div>
             <h2 id="vic-title" class="modal-title">MISSION VICTORY!</h2>
@@ -199,7 +200,7 @@
         </section>
 
         <!-- SCREEN 6: GAME OVER -->
-        <section id="screen-gameover" class="overlay-screen" aria-labelledby="go-title" hidden>
+        <section id="screen-gameover" class="overlay-screen" role="dialog" aria-modal="true" aria-labelledby="go-title" hidden>
           <div class="modal-card">
             <div class="menu-eyebrow danger-text">MAYDAY • MISSION FAILED</div>
             <h2 id="go-title" class="modal-title">VESSEL LOST</h2>
