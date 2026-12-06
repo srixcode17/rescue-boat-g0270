@@ -26,21 +26,23 @@
 ### Fixed-Timestep Simulation
 - Simulation runs on a fixed `1 / 60` s (`FIXED_DT = 0.016667` s) accumulator loop inside `requestAnimationFrame`, with frame `dt` clamped to `0.05` s to prevent tunneling or physics spikes after tab switches.
 - Boat movement feels like a watercraft:
-  - **Forward Acceleration:** `380 px/s²` along the boat's heading vector.
-  - **Reverse / Brake Acceleration:** `210 px/s²` backward along heading.
-  - **Rotational Steering:** `3.2 rad/s` base turn rate, scaled smoothly by speed/throttle so the boat turns naturally when moving and retains responsive low-speed maneuvering (`0.55` minimum rudder authority).
-  - **Water Resistance & Lateral Drag:** Separate longitudinal drag (`1.6 /s`) and higher lateral keel drag (`4.2 /s`) so the boat carves turns with controlled drift rather than sliding like ice or snapping like a land character.
+  - **Forward Acceleration:** `400 px/s²` along the boat's heading vector.
+  - **Reverse / Brake Acceleration:** `220 px/s²` backward along heading.
+  - **Rotational Steering:** `3.35 rad/s` base turn rate, scaled smoothly by speed/throttle so the boat turns naturally when moving and retains responsive low-speed maneuvering (`0.58` minimum rudder authority).
+  - **Water Resistance & Lateral Drag:** Separate longitudinal drag (`1.45 /s`) and higher lateral keel drag (`4.4 /s`) so the boat carves turns with controlled drift rather than sliding like ice or snapping like a land character.
   - **Current-Induced Velocity:** Safe current lanes apply directional force vectors (`px/s²`) to the boat's velocity.
   - **Whirlpool Radial Pull:** Outer influence rings apply an inward radial force + tangential swirl force that grows stronger closer to the core.
-  - **Speed Cap & Arena Bounds:** Velocity is capped (`360 px/s`) and soft-clamped at arena edges with a gentle bounce/damp.
+  - **Speed Cap & Arena Bounds:** Velocity is capped (`375 px/s`) and soft-clamped at arena edges with a gentle bounce/damp (`0.45`).
 
 ### Named Input Actions
-- `accelerate`: `W` / `ArrowUp`
-- `reverse`: `S` / `ArrowDown`
-- `turnLeft`: `A` / `ArrowLeft`
-- `turnRight`: `D` / `ArrowRight`
-- `restart`: `R` (plus on-screen Restart button)
-- Window `blur` / `visibilitychange` clears held keys so inputs never stick.
+- `accelerate`: `W` / `ArrowUp` (and touch `▲`)
+- `reverse`: `S` / `ArrowDown` (and touch `▼`)
+- `turnLeft`: `A` / `ArrowLeft` (and touch `◀`)
+- `turnRight`: `D` / `ArrowRight` (and touch `▶`)
+- `pause`: `P` / `Escape` (plus HUD Pause button)
+- `restart`: `R` (plus HUD/modal Restart buttons)
+- `mute`: `M` (plus HUD Sound button)
+- Window `blur` / `visibilitychange` clears held keyboard and touch inputs so inputs never stick.
 
 ---
 
@@ -53,8 +55,8 @@ Logical arena coordinate space: **`1000 × 620`** (scaled cleanly to any viewpor
 - **Survivors:** 4 stranded survivors (placed along a natural clockwise/S-curve progression)
 - **Hazards & Forces:**
   - **2 Predictable Safe Current Lanes:**
-    1. Upper-middle eastward current (`+X`, gentle `115 px/s²`) teaching drift compensation.
-    2. Lower-right southward/westward return current (`-X`, `130 px/s²`) guiding toward the final survivor.
+    1. Upper-middle eastward current (`+120 px/s²` X) teaching drift compensation.
+    2. Lower-right westward/southward return current (`-125 px/s²` X, `+20 px/s²` Y) guiding toward the final survivor.
   - **1 Clearly Marked Dangerous Riptide Zone:** Placed in the center-left channel with a wide safe corridor around it, teaching hazard recognition and avoidance.
 - **Tutorial Progression (Dynamic HUD Prompts):**
   1. Start: *"Use W / ↑ to accelerate and S / ↓ to reverse"*
@@ -68,12 +70,12 @@ Logical arena coordinate space: **`1000 × 620`** (scaled cleanly to any viewpor
 - **Survivors:** 6 stranded survivors
 - **Hazards & Forces:**
   - **Opposing Horizontal Currents:**
-    - Upper channel flowing East (`+175 px/s²`)
-    - Middle channel flowing West (`-185 px/s²`)
-    - Lower channel flowing East (`+165 px/s²`)
+    - Upper channel flowing East (`+180 px/s²`)
+    - Middle channel flowing West (`-190 px/s²`)
+    - Lower channel flowing East (`+175 px/s²`)
   - **Dangerous Riptide Reefs:** 2 stationary red riptide zones framing narrow navigation gates.
   - **2 Moving Whirlpools:**
-    - Patrol along smooth figure/elliptical paths with visible outer pull radius (`125 px`–`135 px`) and deadly red inner core (`26 px`).
+    - Patrol along smooth elliptical paths with visible outer pull radius (`118 px`–`122 px`) and deadly red inner core (`23 px`).
     - Pulls the boat inward and swirls it tangentially; requires deliberate throttle bursts and counter-steering to escape.
 
 ---
