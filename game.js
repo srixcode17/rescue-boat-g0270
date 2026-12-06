@@ -573,6 +573,7 @@
         hudBest: document.getElementById('hud-best'),
         hudTimer: document.getElementById('hud-timer'),
         hudTimerPill: document.getElementById('hud-timer-pill'),
+        hudSpeed: document.getElementById('hud-speed'),
         tutorialBanner: document.getElementById('tutorial-banner'),
         tutorialText: document.getElementById('tutorial-text'),
         dangerBanner: document.getElementById('danger-banner'),
@@ -658,6 +659,7 @@
         rescued: '',
         score: -1,
         best: -1,
+        speedText: '',
         timerText: '',
         timerClass: '',
         tutorialText: '',
@@ -1290,6 +1292,11 @@
       if (this.dom.hudBest && this._hudCache.best !== this.bestScore) {
         this.dom.hudBest.textContent = String(this.bestScore);
         this._hudCache.best = this.bestScore;
+      }
+      const speedText = `${Math.round(this.boat.speed / 10)} kt`;
+      if (this.dom.hudSpeed && this._hudCache.speedText !== speedText) {
+        this.dom.hudSpeed.textContent = speedText;
+        this._hudCache.speedText = speedText;
       }
       if (this._hudCache.timerText !== timerText) {
         this.dom.hudTimer.textContent = timerText;
