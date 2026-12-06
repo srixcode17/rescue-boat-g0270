@@ -266,6 +266,22 @@
       osc.stop(now + 0.22);
     }
 
+    playLowTimeTick() {
+      if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.055, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+      osc.start(now);
+      osc.stop(now + 0.09);
+    }
+
     playLevelComplete() {
       if (!this.initialized || this.muted || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
@@ -602,6 +618,7 @@
       this.bestScore = this._loadBestScore();
       this.levelStartScore = 0;
       this.timeRemaining = 45;
+      this.lastLowTimeSecond = -1;
       this.elapsedTime = 0;
       this.wakeAccumulator = 0;
 
@@ -860,6 +877,7 @@
       const lvl = LEVELS[index];
       this.levelStartScore = this.score;
       this.timeRemaining = lvl.timeLimit;
+      this.lastLowTimeSecond = -1;
       this.trauma = 0;
       this.hitStopTimer = 0;
       this.inWhirlpool = false;
@@ -945,6 +963,13 @@
       if (this.timeRemaining <= 0) {
         this._triggerGameOver('Time expired before all survivors could be reached.');
         return;
+      }
+      if (this.timeRemaining <= 10) {
+        const sec = Math.ceil(this.timeRemaining);
+        if (sec !== this.lastLowTimeSecond) {
+          this.lastLowTimeSecond = sec;
+          this.audio.playLowTimeTick();
+        }
       }
 
       // 2. Read Input Actions
