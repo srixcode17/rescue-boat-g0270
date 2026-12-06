@@ -581,7 +581,17 @@
   class RescueBoatGame {
     constructor() {
       this.canvas = document.getElementById('game-canvas');
-      this.ctx = this.canvas.getContext('2d');
+      this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
+      if (!this.canvas || !this.ctx) {
+        const frame = document.querySelector('.canvas-frame');
+        if (frame) {
+          const msg = document.createElement('p');
+          msg.className = 'modal-subtitle';
+          msg.textContent = 'Canvas 2D rendering is unavailable in this browser.';
+          frame.prepend(msg);
+        }
+        return;
+      }
       this.dpr = 1;
       this._configureCanvasDPR();
       this.oceanGrad = this.ctx.createLinearGradient(0, 0, 0, ARENA_HEIGHT);
@@ -1752,6 +1762,10 @@
 
   // Boot the game once DOM is ready
   window.addEventListener('DOMContentLoaded', () => {
-    window.__rescueBoatGame = new RescueBoatGame();
+    try {
+      window.__rescueBoatGame = new RescueBoatGame();
+    } catch (err) {
+      console.error('Failed to initialize Rescue Boat:', err);
+    }
   });
 })();
