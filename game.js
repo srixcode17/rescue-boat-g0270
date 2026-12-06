@@ -712,6 +712,8 @@
       this.prefersReducedMotion =
         window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+      this._applySoundPreference(this._loadMutedPreference());
+
       this.input.bindTouchControls(this.dom.touchControls);
       this._bindUI();
       this._loadLevel(0, false);
@@ -844,12 +846,27 @@
       });
     }
 
+    _loadMutedPreference() {
+      try {
+        return window.localStorage.getItem('rescueBoatMuted') === 'true';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    _applySoundPreference(muted) {
+      this.audio.setMuted(muted);
+      this.dom.btnSound.setAttribute('aria-pressed', String(!muted));
+      this.dom.soundIcon.textContent = muted ? '🔇' : '🔊';
+      this.dom.soundLabel.textContent = muted ? 'Sound OFF' : 'Sound ON';
+    }
+
     toggleSound() {
       const nextMuted = !this.audio.muted;
-      this.audio.setMuted(nextMuted);
-      this.dom.btnSound.setAttribute('aria-pressed', String(!nextMuted));
-      this.dom.soundIcon.textContent = nextMuted ? '🔇' : '🔊';
-      this.dom.soundLabel.textContent = nextMuted ? 'Sound OFF' : 'Sound ON';
+      this._applySoundPreference(nextMuted);
+      try {
+        window.localStorage.setItem('rescueBoatMuted', String(nextMuted));
+      } catch (_) {}
     }
 
     _announce(message) {
