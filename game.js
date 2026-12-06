@@ -822,11 +822,25 @@
         this.showScreen(GAME_STATE.MENU);
       });
 
-      // Trap Tab focus inside active modal dialogs
+      // Trap Tab focus inside active modal dialogs & support Enter on active modal
       document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Tab' || this.state === GAME_STATE.PLAYING) return;
+        if (this.state === GAME_STATE.PLAYING) return;
         const activeModal = document.querySelector('.overlay-screen.active');
         if (!activeModal) return;
+
+        if (e.key === 'Enter' && !e.repeat) {
+          const isButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
+          if (!isButton) {
+            const primaryBtn = activeModal.querySelector('.btn-primary:not([disabled]):not([hidden])');
+            if (primaryBtn) {
+              e.preventDefault();
+              primaryBtn.click();
+              return;
+            }
+          }
+        }
+
+        if (e.key !== 'Tab') return;
         const focusables = activeModal.querySelectorAll(
           'button:not([disabled]):not([hidden]), [href], [tabindex]:not([tabindex="-1"])'
         );
