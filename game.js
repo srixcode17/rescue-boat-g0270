@@ -379,6 +379,9 @@
     }
 
     spawnPopup(x, y, text, color = '#facc15') {
+      if (this.popups.length >= 16) {
+        this.popups.shift();
+      }
       this.popups.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
     }
 
@@ -581,6 +584,10 @@
       this.ctx = this.canvas.getContext('2d');
       this.dpr = 1;
       this._configureCanvasDPR();
+      this.oceanGrad = this.ctx.createLinearGradient(0, 0, 0, ARENA_HEIGHT);
+      this.oceanGrad.addColorStop(0, '#072247');
+      this.oceanGrad.addColorStop(0.5, '#092d5e');
+      this.oceanGrad.addColorStop(1, '#061a38');
       window.addEventListener('resize', () => this._configureCanvasDPR());
 
       // HUD DOM references (event-driven updates only)
@@ -1425,12 +1432,8 @@
         ctx.translate(ox, oy);
       }
 
-      // Layer 1: Deep Navy Ocean Background
-      const oceanGrad = ctx.createLinearGradient(0, 0, 0, ARENA_HEIGHT);
-      oceanGrad.addColorStop(0, '#072247');
-      oceanGrad.addColorStop(0.5, '#092d5e');
-      oceanGrad.addColorStop(1, '#061a38');
-      ctx.fillStyle = oceanGrad;
+      // Layer 1: Deep Navy Ocean Background (cached gradient)
+      ctx.fillStyle = this.oceanGrad;
       ctx.fillRect(0, 0, ARENA_WIDTH, ARENA_HEIGHT);
 
       // Animated subtle wave lines
