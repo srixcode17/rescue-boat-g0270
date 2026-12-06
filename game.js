@@ -626,6 +626,7 @@
       this.trauma = 0;
       this.shakeTime = 0;
       this.hitStopTimer = 0;
+      this.rescueFlashTimer = 0;
 
       // Level runtime entities
       this.boat = {
@@ -880,6 +881,7 @@
       this.lastLowTimeSecond = -1;
       this.trauma = 0;
       this.hitStopTimer = 0;
+      this.rescueFlashTimer = 0;
       this.inWhirlpool = false;
       this.inCurrent = false;
       this.particles.clear();
@@ -935,6 +937,9 @@
         if (this.trauma > 0) {
           this.trauma = Math.max(0, this.trauma - 1.5 * rawDt);
           this.shakeTime += rawDt * 32;
+        }
+        if (this.rescueFlashTimer > 0) {
+          this.rescueFlashTimer = Math.max(0, this.rescueFlashTimer - rawDt);
         }
 
         if (this.hitStopTimer > 0) {
@@ -1124,6 +1129,7 @@
           this.score += POINTS_PER_SURVIVOR;
           this.trauma = Math.min(1, this.trauma + 0.28);
           this.hitStopTimer = 0.04;
+          this.rescueFlashTimer = 0.38;
           this.audio.playRescue(rescuedCount - 1);
 
           // Spawn celebration burst
@@ -1582,6 +1588,26 @@
     _drawBoat(ctx, boat) {
       ctx.save();
       ctx.translate(boat.x, boat.y);
+
+      // Subtle cyan aura when riding a safe current lane
+      if (this.inCurrent && this.state === GAME_STATE.PLAYING) {
+        ctx.strokeStyle = 'rgba(34, 211, 238, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Golden confirmation halo right after rescuing a survivor
+      if (this.rescueFlashTimer > 0) {
+        const progress = 1 - this.rescueFlashTimer / 0.38;
+        ctx.strokeStyle = `rgba(250, 204, 21, ${(1 - progress) * 0.85})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20 + progress * 18, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       ctx.rotate(boat.angle);
 
       // Water shadow
